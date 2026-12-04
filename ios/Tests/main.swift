@@ -1,0 +1,22 @@
+import Foundation
+var state = PawState()
+state.press("A", at: 1)
+assert(state.leftUntil == 1.1 && state.rightUntil == 0)
+state.press("b", at: 2)
+assert(state.rightUntil == 2.1, "Original mapping assigns B to the right paw")
+state.press(" ", at: 3)
+assert(state.leftUntil == 3.1 && state.rightUntil == 3.1)
+state.press("q", at: 3.05)
+assert(state.leftUntil > 3.1, "Repeated taps must extend feedback")
+state.press("backspace", at: 4)
+assert(state.rightUntil == 4.1)
+assert(state.highlightUntil == 4.12)
+print("Paw mapping, space, repeat timing, and delete checks passed")
+
+state.press("\n", at: 5)
+assert(state.key == "enter")
+state.press(" ", at: 6)
+assert(state.key == "space")
+state.press("b", at: 7, highlight: false)
+assert(state.rightUntil == 7.1 && state.key == "space" && state.highlightUntil == 6.12,
+       "Mouse reactions must move a paw without highlighting a keyboard key")

@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bongo Cat Transparent</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-drag: none;
+        }
+
+        body {
+            background: transparent;
+            overflow: hidden;
+            font-family: 'Arial', sans-serif;
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            -webkit-app-region: drag;
+        }
+
+        .container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        .cat-container {
+            position: relative;
+            width: 300px;
+            height: 250px;
+            -webkit-app-region: no-drag;
+        }
+
+        /* 桌子 */
+        .desk {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 80px;
+            background: linear-gradient(180deg, #8b6330 0%, #6b4423 100%);
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+            z-index: 1;
+        }
+
+        /* 键盘 */
+        .keyboard {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) scale(0.8);
+            transform-origin: bottom center;
+            width: 260px;
+            background: #2c2c2c;
+            border-radius: 5px;
+            padding: 4px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.4);
+            z-index: 1;
+        }
+
+        .keyboard-row {
+            display: flex;
+            gap: 3px;
+            margin-bottom: 3px;
+        }
+
+        .keyboard-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .key {
+            background: #4a4a4a;
+            border-radius: 2px;
+            transition: all 0.1s;
+            height: 12px;
+            flex: 1 1 0;
+        }
+
+        .key.active {
+            background: #76ff03;
+            transform: translateY(1px);
+        }
+
+        .key.space {
+            flex: 6 1 0;
+            height: 12px;
+        }
+        .key.w15 { flex: 1.5 1 0; }
+        .key.w18 { flex: 1.8 1 0; }
+        .key.w20 { flex: 2 1 0; }
+        .key.w25 { flex: 2.5 1 0; }
+        .key.w30 { flex: 3 1 0; }
+
+        /* 鼠标指示器 */
+        .mouse {
+            position: absolute;
+            bottom: 90px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .mouse-btn {
+            width: 16px;
+            height: 16px;
+            background: #4a4a4a;
+            border-radius: 3px;
+            transition: all 0.1s;
+        }
+
+        .mouse-btn.active {
+            background: #03a9f4;
+            transform: translateY(1px);
+        }
+
+        /* 鼠标外形 */
+        .mouse-shape {
+            width: 20px;
+            height: 28px;
+            background: #6a6a6a;
+            border-radius: 10px 10px 6px 6px;
+            border: 2px solid #333;
+            position: relative;
+            margin-right: 8px;
+        }
+
+        /* 鼠标滚轮 */
+        .mouse-shape::before {
+            content: '';
+            position: absolute;
+            top: 4px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 2px;
+            height: 8px;
+            background: #333;
+            border-radius: 1px;
+        }
+
+        /* 猫咪身体 */
+        .cat {
+            position: absolute;
+            width: 150px;
+            height: 120px;
+            left: 50%;
+            transform: translateX(-50%);
+            bottom: 90px;
+            z-index: 2;
+        }
+
+        .cat-head {
+            width: 100px;
+            height: 80px;
+            background: white;
+            border-radius: 50% 50% 45% 45%;
+            position: absolute;
+            left: 25px;
+            bottom: 0;
+            border: 3px solid #333;
+        }
+
+        /* 耳朵 */
+        .ear {
+            position: absolute;
+            width: 0;
+            height: 0;
+            border-style: solid;
+        }
+
+        .ear-left {
+            border-width: 0 15px 30px 15px;
+            border-color: transparent transparent white transparent;
+            top: -20px;
+            left: 10px;
+            transform: rotate(-10deg);
+        }
+
+        .ear-left::after {
+            content: '';
+            position: absolute;
+            border-width: 0 15px 30px 15px;
+            border-color: transparent transparent #333 transparent;
+            top: -3px;
+            left: -18px;
+            z-index: -1;
+        }
+
+        .ear-right {
+            border-width: 0 15px 30px 15px;
+            border-color: transparent transparent white transparent;
+            top: -20px;
+            right: 10px;
+            transform: rotate(10deg);
+        }
+
+        .ear-right::after {
+            content: '';
+            position: absolute;
+            border-width: 0 15px 30px 15px;
+            border-color: transparent transparent #333 transparent;
+            top: -3px;
+            left: -18px;
+            z-index: -1;
+        }
+
+        /* 内耳（粉色，毛毛边） */
+        .ear-left .ear-inner,
+        .ear-right .ear-inner {
+            position: absolute;
+            width: 0;
+            height: 0;
+            border-style: solid;
+        }
+        .ear-left .ear-inner {
+            border-width: 0 9px 18px 9px;
+            border-color: transparent transparent #ffb3ba transparent;
+            top: 2px;
+            left: -9px;
+            filter: drop-shadow(0 0 1px #ffb3ba);
+        }
+        .ear-right .ear-inner {
+            border-width: 0 9px 18px 9px;
+            border-color: transparent transparent #ffb3ba transparent;
+            top: 2px;
+            left: -9px;
+            filter: drop-shadow(0 0 1px #ffb3ba);
+        }
+
+        /* 眼睛（更大+高光+睫毛） */
+        .eye {
+            width: 16px;
+            height: 16px;
+            background: #333;
+            border-radius: 50%;
+            position: absolute;
+            top: 26px;
+            transition: all 0.1s;
+        }
+
+        /* 眼睛高光 */
+        .eye::after {
+            content: '';
+            position: absolute;
+            width: 5px;
+            height: 5px;
+            background: rgba(255,255,255,0.95);
+            border-radius: 50%;
+            top: 2px;
+            left: 3px;
+            box-shadow: 3px 3px 0 0 rgba(255,255,255,0.5);
+        }
+
+        /* 睫毛 */
+        .eye::before {
+            content: '';
+            position: absolute;
+            top: -3px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 12px;
+            height: 6px;
+            border-top: 2px solid #333;
+            border-radius: 6px;
+        }
+
+        .eye-left {
+            left: 20px;
+        }
+
+        .eye-right {
+            right: 20px;
+        }
+
+        .eye.blink {
+            height: 2px;
+            top: 32px;
+        }
+
+        /* 腮红 */
+        .blush {
+            position: absolute;
+            width: 18px;
+            height: 8px;
+            background: radial-gradient(circle at 50% 50%, rgba(255,105,135,0.5), rgba(255,105,135,0.0) 70%);
+            filter: blur(0.5px);
+            bottom: 22px;
+        }
+        .blush.left { left: 8px; }
+        .blush.right { right: 8px; }
+
+        /* 弯曲W型嘴巴 */
+        .mouth {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 30px;
+            height: 16px;
+        }
+        
+        /* 左弧线 */
+        .mouth .mouth-line.left {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 14px;
+            height: 14px;
+            border: 2px solid #333;
+            border-top: none;
+            border-left: none;
+            border-right: none;
+            border-radius: 0 0 0 8px;
+            transform: rotate(-20deg);
+        }
+        
+        /* 右弧线 */
+        .mouth .mouth-line.right {
+            position: absolute;
+            right: 0;
+            top: 0;
+            width: 14px;
+            height: 14px;
+            border: 2px solid #333;
+            border-top: none;
+            border-left: none;
+            border-right: none;
+            border-radius: 0 0 8px 0;
+            transform: rotate(20deg);
+        }
+
+        /* 胡须 */
+        .whisker {
+            position: absolute;
+            width: 18px;
+            height: 2px;
+            background: #333;
+            opacity: 0.8;
+            top: 44px;
+        }
+        .whisker.left1 { left: 0; transform: rotate(-8deg); }
+        .whisker.left2 { left: 2px; top: 48px; transform: rotate(5deg); width: 16px; }
+        .whisker.right1 { right: 0; transform: rotate(8deg); }
+        .whisker.right2 { right: 2px; top: 48px; transform: rotate(-5deg); width: 16px; }
+
+        /* 爪子 */
+        .paw {
+            width: 35px;
+            height: 40px;
+            background: white;
+            position: absolute;
+            border-radius: 50%;
+            border: 3px solid #333;
+            transition: all 0.1s ease;
+            bottom: -25px;
+        }
+
+        .paw-left {
+            left: 5px;
+            transform-origin: center top;
+        }
+
+        .paw-right {
+            right: 5px;
+            transform-origin: center top;
+        }
+
+        .paw-left.typing {
+            transform: rotate(-20deg) translateY(10px);
+        }
+
+        .paw-right.typing {
+            transform: rotate(20deg) translateY(10px);
+        }
+
+        /* 音符效果 */
+        .note {
+            position: absolute;
+            font-size: 20px;
+            animation: float 1s ease-out forwards;
+            pointer-events: none;
+        }
+
+        @keyframes float {
+            0% {
+                transform: translateY(0) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-50px) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        /* 状态指示器 */
+        .status {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 10px;
+            height: 10px;
+            background: #4caf50;
+            border-radius: 50%;
+            box-shadow: 0 0 10px rgba(76, 175, 80, 0.5);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+            50% {
+                transform: scale(1.2);
+                opacity: 0.7;
+            }
+        }
+
+        .status.inactive {
+            background: #f44336;
+            animation: none;
+        }
+
+        /* 拖动区域指示 */
+        .drag-handle {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 30px;
+            cursor: move;
+            -webkit-app-region: drag;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="drag-handle"></div>
+        <div class="status" id="status"></div>
+        
+        <div class="cat-container">
+            <div class="desk"></div>
+            
+            <div class="mouse" id="mouse">
+                <div class="mouse-shape"></div>
+                <div class="mouse-btn" id="mouse-left" title="Left"></div>
+                <div class="mouse-btn" id="mouse-middle" title="Middle"></div>
+                <div class="mouse-btn" id="mouse-right" title="Right"></div>
+            </div>
+
+            <div class="keyboard" id="keyboard"></div>
+            
+            <div class="cat">
+                <div class="cat-head">
+                    <div class="ear ear-left"><div class="ear-inner"></div></div>
+                    <div class="ear ear-right"><div class="ear-inner"></div></div>
+                    <div class="eye eye-left" id="eyeLeft"></div>
+                    <div class="eye eye-right" id="eyeRight"></div>
+                    <div class="blush left"></div>
+                    <div class="blush right"></div>
+                    <div class="mouth">
+                        <div class="mouth-line left"></div>
+                        <div class="mouth-line right"></div>
+                    </div>
+                    <div class="whisker left1"></div>
+                    <div class="whisker left2"></div>
+                    <div class="whisker right1"></div>
+                    <div class="whisker right2"></div>
+                </div>
+                <div class="paw paw-left" id="pawLeft"></div>
+                <div class="paw paw-right" id="pawRight"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const pawLeft = document.getElementById('pawLeft');
+        const pawRight = document.getElementById('pawRight');
+        const eyeLeft = document.getElementById('eyeLeft');
+        const eyeRight = document.getElementById('eyeRight');
+        const keyboard = document.getElementById('keyboard');
+        const status = document.getElementById('status');
+        const container = document.querySelector('.cat-container');
+        
+        // 创建更完整键位布局（含功能键/符号/箭头简化版）
+        const layout = [
+            ['esc','f1','f2','f3','f4','f5','f6','f7','f8','f9','f10','f11','f12'],
+            ['`','1','2','3','4','5','6','7','8','9','0','-','=', 'backspace'],
+            ['tab','q','w','e','r','t','y','u','i','o','p','[',']','\\'],
+            ['caps','a','s','d','f','g','h','j','k','l',';','\'','enter'],
+            ['shift','z','x','c','v','b','n','m',',','.','/','rshift'],
+            ['ctrl','win','alt','space','altgr','menu','ctrl'],
+            ['arrow-left','arrow-down','arrow-right']
+        ];
+
+        const keyElements = new Map();
+
+        layout.forEach((row) => {
+            const rowEl = document.createElement('div');
+            rowEl.className = 'keyboard-row';
+
+            row.forEach((keyChar) => {
+                const keyEl = document.createElement('div');
+                let cls = 'key';
+                if (keyChar === 'space') cls += ' space';
+                if (['tab','caps'].includes(keyChar)) cls += ' w15';
+                if (['shift','rshift','enter','backspace'].includes(keyChar)) cls += ' w20';
+                if (['ctrl','win','alt','altgr','menu'].includes(keyChar)) cls += ' w15';
+                keyEl.className = cls;
+                keyEl.dataset.key = keyChar;
+                rowEl.appendChild(keyEl);
+                keyElements.set(keyChar, keyEl);
+            });
+
+            keyboard.appendChild(rowEl);
+        });
+        
+        // 音符数组
+        const notes = ['♪', '♫', '♬', '♩', '♭', '♮'];
+        
+        // 创建音符效果
+        function createNote() {
+            const note = document.createElement('div');
+            note.className = 'note';
+            note.textContent = notes[Math.floor(Math.random() * notes.length)];
+            note.style.left = Math.random() * 250 + 25 + 'px';
+            note.style.top = '100px';
+            note.style.color = `hsl(${Math.random() * 360}, 70%, 50%)`;
+            container.appendChild(note);
+            
+            setTimeout(() => note.remove(), 1000);
+        }
+        
+        // 眨眼动画
+        function blink() {
+            eyeLeft.classList.add('blink');
+            eyeRight.classList.add('blink');
+            setTimeout(() => {
+                eyeLeft.classList.remove('blink');
+                eyeRight.classList.remove('blink');
+            }, 150);
+        }
+        
+        // 随机眨眼
+        setInterval(() => {
+            if (Math.random() > 0.8) {
+                blink();
+            }
+        }, 3000);
+        
+        // 按键动画（猫爪）
+        function animateKey(isLeft) {
+            const paw = isLeft ? pawLeft : pawRight;
+            paw.classList.add('typing');
+
+            // 创建音符
+            if (Math.random() > 0.3) {
+                createNote();
+            }
+
+            setTimeout(() => {
+                paw.classList.remove('typing');
+            }, 100);
+        }
+
+        // 高亮具体按键
+        function highlightKey(keyChar) {
+            const k = (keyChar || '').toLowerCase();
+            const el = keyElements.get(k);
+            if (!el) return;
+            el.classList.add('active');
+            setTimeout(() => el.classList.remove('active'), 120);
+        }
+
+        // 鼠标按钮高亮（1 左, 2 右, 3 中，兼容可能的顺序差异）
+        function highlightMouse(button) {
+            const left = document.getElementById('mouse-left');
+            const middle = document.getElementById('mouse-middle');
+            const right = document.getElementById('mouse-right');
+            let target;
+            if (button === 1) target = left; // 左键
+            else if (button === 2) target = right; // 右键（多数库为2）
+            else if (button === 3) target = middle; // 中键
+            else target = left; // 兜底
+            target.classList.add('active');
+            setTimeout(() => target.classList.remove('active'), 120);
+        }
+        
+        // 监听全局键盘事件
+        if (window.electronAPI) {
+            window.electronAPI.onGlobalKey((data) => {
+                if (data.type === 'down') {
+                    // 高亮具体按键
+                    highlightKey(data.key);
+                    // 猫爪根据左右半区动作
+                    const leftKeys = ['1','2','3','4','5','q','w','e','r','t','a','s','d','f','g','z','x','c','v'];
+                    const isLeft = data.key === 'space' ? null : leftKeys.includes(data.key);
+                    if (isLeft === null) {
+                        animateKey(true); animateKey(false);
+                    } else if (isLeft) {
+                        animateKey(true);
+                    } else {
+                        animateKey(false);
+                    }
+                }
+
+                if (data.type === 'mousedown') {
+                    highlightMouse(data.button);
+                    animateKey(data.button === 1);
+                }
+            });
+            
+            // 状态指示器显示连接成功
+            status.classList.remove('inactive');
+        } else {
+            // 如果没有全局监听，使用本地键盘事件作为后备
+            status.classList.add('inactive');
+            
+            document.addEventListener('keydown', (e) => {
+                const key = e.key.toLowerCase();
+                highlightKey(key === ' ' ? 'space' : key);
+                const leftKeys = '12345qwertasdfgzxcv';
+                if (key === ' ') {
+                    animateKey(true); animateKey(false);
+                } else if (leftKeys.includes(key)) {
+                    animateKey(true);
+                } else {
+                    animateKey(false);
+                }
+            });
+        }
+        
+        // 防止右键默认菜单（已由主进程处理）
+        document.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+        });
+    </script>
+</body>
+</html>

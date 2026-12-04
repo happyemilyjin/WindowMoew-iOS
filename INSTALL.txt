@@ -1,0 +1,8 @@
+WindowMoew for iOS
+
+1. Unzip this pack.
+2. Open mobile/ios/PocketPal.xcworkspace in Xcode.
+3. Follow README.md, section "Build on a Mac", then run the app on your iPhone.
+4. On the iPhone: Settings → General → Keyboard → Keyboards → Add New Keyboard → WindowMoew.
+
+This pack is the iOS app only. The desktop cat is the separate Electron pack.

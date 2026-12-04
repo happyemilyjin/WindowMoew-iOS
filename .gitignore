@@ -1,0 +1,11 @@
+.yarn-cache/
+ios/build/
+mobile/node_modules/
+mobile/ios/build/
+mobile/ios/build-device/
+mobile/ios/Pods/
+mobile/coverage/
+.DS_Store
+test-models/
+ios/Models/*.gguf
+ios/Models/*.part

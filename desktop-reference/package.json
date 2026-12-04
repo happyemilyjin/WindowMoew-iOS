@@ -1,0 +1,65 @@
+{
+    "name": "bongo-cat-transparent",
+    "version": "2.0.0",
+    "description": "透明背景的 Bongo Cat，支持全局键盘监听",
+    "main": "main.js",
+    "scripts": {
+        "start": "electron .",
+        "build-win": "electron-builder --win",
+        "build-mac": "electron-builder --mac",
+        "build-linux": "electron-builder --linux",
+        "rebuild": "electron-rebuild -f -w iohook"
+    },
+    "keywords": [
+        "bongo",
+        "cat",
+        "transparent",
+        "overlay"
+    ],
+    "author": "Your Name",
+    "license": "MIT",
+    "devDependencies": {
+        "electron": "^27.0.0",
+        "electron-builder": "^24.6.4",
+        "electron-rebuild": "^3.2.9"
+    },
+    "dependencies": {
+        "iohook": "^0.9.3",
+        "uiohook-napi": "^1.5.4"
+    },
+    "build": {
+        "appId": "com.yourcompany.bongocattransparent",
+        "productName": "Bongo Cat Transparent",
+        "directories": {
+            "output": "dist"
+        },
+        "win": {
+            "target": "nsis",
+            "requestedExecutionLevel": "highestAvailable"
+        },
+        "mac": {
+            "target": "dmg",
+            "extendInfo": {
+                "NSAppleEventsUsageDescription": "Bongo Cat needs accessibility permissions for global keyboard monitoring."
+            }
+        },
+        "linux": {
+            "target": "AppImage"
+        }
+    },
+    "iohook": {
+        "targets": [
+            "node-88",
+            "electron-87"
+        ],
+        "platforms": [
+            "win32",
+            "darwin",
+            "linux"
+        ],
+        "arches": [
+            "x64",
+            "ia32"
+        ]
+    }
+}

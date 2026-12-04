@@ -1,0 +1,4 @@
+#!/bin/sh
+# Hermes reports every browser global in the React Native bundle. Those notes
+# are not app bugs. Compile the same bytecode with warnings disabled.
+exec "${PODS_ROOT}/hermes-engine/destroot/bin/hermesc" -w "$@"

@@ -1,0 +1,175 @@
+import UIKit
+
+final class MoewView: UIView, UIGestureRecognizerDelegate {
+    private var state = PawState()
+    private var timer: Timer?
+    private var blinkUntil: TimeInterval = 0
+    private var nextBlink: TimeInterval = 0
+    private var notes: [(time: TimeInterval, x: CGFloat, symbol: String, color: UIColor)] = []
+    private var happyUntil: TimeInterval = 0
+    private var lastPet: TimeInterval = 0
+    private var hearts: [(time: TimeInterval, x: CGFloat)] = []
+    var animationsEnabled = true
+    private let ink = UIColor(white: 0.2, alpha: 1)
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        backgroundColor = .clear
+        isAccessibilityElement = true
+        accessibilityLabel = "Pet Moew"
+        accessibilityHint = "Tap or stroke the cat to make it happy"
+        accessibilityTraits = .button
+        addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(pet)))
+        let stroke = UIPanGestureRecognizer(target: self, action: #selector(strokeCat(_:)))
+        stroke.delegate = self
+        addGestureRecognizer(stroke)
+    }
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        timer?.invalidate()
+        timer = nil
+        if window != nil {
+            timer = Timer.scheduledTimer(withTimeInterval: 1.0 / 30, repeats: true) { [weak self] _ in
+                guard let self else { return }
+                let now = Date.timeIntervalSinceReferenceDate
+                if now > self.nextBlink {
+                    if Double.random(in: 0...1) > 0.8 { self.blinkUntil = now + 0.15 }
+                    self.nextBlink = now + 3
+                }
+                self.notes.removeAll { now - $0.time > 1 }
+                self.hearts.removeAll { now - $0.time > 1.4 }
+                self.setNeedsDisplay()
+            }
+        }
+    }
+    deinit { timer?.invalidate() }
+    override func accessibilityActivate() -> Bool { pet(); return true }
+    override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        guard let pan = gestureRecognizer as? UIPanGestureRecognizer else { return true }
+        let velocity = pan.velocity(in: self)
+        // Vertical swipes remain available to the containing app's scroll view.
+        return abs(velocity.x) > abs(velocity.y)
+    }
+    @objc private func strokeCat(_ gesture: UIPanGestureRecognizer) {
+        if gesture.state == .began || gesture.state == .changed { pet() }
+    }
+    @objc private func pet() {
+        let now = Date.timeIntervalSinceReferenceDate
+        guard now - lastPet > 0.18 else { return }
+        lastPet = now
+        happyUntil = now + 3
+        if animationsEnabled && !UIAccessibility.isReduceMotionEnabled && hearts.count < 8 {
+            hearts.append((now, CGFloat.random(in: 95...195)))
+        }
+        UIImpactFeedbackGenerator(style: .soft).impactOccurred(intensity: 0.45)
+        accessibilityValue = "Happy, purring"
+        setNeedsDisplay()
+    }
+    func press(_ key: String, highlight: Bool = true) {
+        guard animationsEnabled else { return }
+        let now = Date.timeIntervalSinceReferenceDate
+        state.press(key, at: now, highlight: highlight)
+        for _ in 0..<(key == " " ? 2 : 1) {
+            if !UIAccessibility.isReduceMotionEnabled && notes.count < 12 && Double.random(in: 0...1) > 0.3 {
+                notes.append((now, CGFloat.random(in: 25...275), ["♪", "♫", "♬", "♩", "♭", "♮"].randomElement()!, UIColor(hue: CGFloat.random(in: 0...1), saturation: 0.7, brightness: 0.85, alpha: 1)))
+            }
+        }
+        setNeedsDisplay()
+    }
+    override func draw(_ rect: CGRect) {
+        guard let c = UIGraphicsGetCurrentContext() else { return }
+        let s = min(bounds.width / 300, bounds.height / 250)
+        c.translateBy(x: (bounds.width - 300*s)/2, y: (bounds.height - 250*s)/2)
+        c.scaleBy(x: s, y: s)
+        let now = Date.timeIntervalSinceReferenceDate
+        func shape(_ r: CGRect, _ color: UIColor, radius: CGFloat, stroke: Bool = false) {
+            let p = UIBezierPath(roundedRect: r, cornerRadius: radius)
+            color.setFill(); p.fill()
+            if stroke { ink.setStroke(); p.lineWidth = 3; p.stroke() }
+        }
+        func line(_ points: [CGPoint], width: CGFloat = 2) {
+            let p = UIBezierPath(); p.move(to: points[0]); points.dropFirst().forEach { p.addLine(to: $0) }
+            ink.setStroke(); p.lineWidth = width; p.stroke()
+        }
+        shape(CGRect(x: 0, y: 170, width: 300, height: 80), UIColor(red: 0.48, green: 0.32, blue: 0.16, alpha: 1), radius: 10)
+        shape(CGRect(x: 46, y: 179, width: 208, height: 56), ink, radius: 5)
+        let rows = [
+            ["esc"] + (1...12).map { "f\($0)" },
+            ["`","1","2","3","4","5","6","7","8","9","0","-","=","backspace"],
+            ["tab","q","w","e","r","t","y","u","i","o","p","[","]","\\"],
+            ["caps","a","s","d","f","g","h","j","k","l",";","'","enter"],
+            ["shift","z","x","c","v","b","n","m",",",".","/","rshift"],
+            ["ctrl","win","alt","space","altgr","menu","ctrl"],
+            ["arrow-left","arrow-down","arrow-right"]
+        ]
+        for (rowIndex, row) in rows.enumerated() {
+            let weights: [CGFloat] = row.map { key in
+                if key == "space" { return 6 }
+                if ["shift", "rshift", "enter", "backspace"].contains(key) { return 2 }
+                if ["tab", "caps", "ctrl", "win", "alt", "altgr", "menu"].contains(key) { return 1.5 }
+                return 1
+            }
+            let unit = (196 - CGFloat(row.count-1)*2) / weights.reduce(0, +)
+            var x: CGFloat = 52
+            for (index, key) in row.enumerated() {
+                let active = now < state.highlightUntil && state.key == key
+                let width = unit * weights[index]
+                shape(CGRect(x: x, y: 183+CGFloat(rowIndex)*7 + (active ? 1 : 0), width: width, height: 5), active ? .systemGreen : .darkGray, radius: 1)
+                x += width + 2
+            }
+        }
+        // Original HTML cat head is 100 x 80, with pink triangular ears.
+        for x: CGFloat in [110, 160] {
+            let p = UIBezierPath(); p.move(to: CGPoint(x: x, y: 93)); p.addLine(to: CGPoint(x: x+7, y: 59)); p.addLine(to: CGPoint(x: x+31, y: 92)); p.close()
+            UIColor.white.setFill(); p.fill(); ink.setStroke(); p.lineWidth = 3; p.stroke()
+            let inner = UIBezierPath(); inner.move(to: CGPoint(x: x+9, y: 83)); inner.addLine(to: CGPoint(x: x+10, y: 68)); inner.addLine(to: CGPoint(x: x+23, y: 84)); inner.close()
+            UIColor.systemPink.withAlphaComponent(0.35).setFill(); inner.fill()
+        }
+        shape(CGRect(x: 100, y: 80, width: 100, height: 80), .white, radius: 38, stroke: true)
+        let happy = now < happyUntil
+        if !happy { accessibilityValue = nil }
+        for x: CGFloat in [120, 164] {
+            if happy {
+                let eye = UIBezierPath()
+                eye.move(to: CGPoint(x: x, y: 115))
+                eye.addQuadCurve(to: CGPoint(x: x+16, y: 115), controlPoint: CGPoint(x: x+8, y: 102))
+                ink.setStroke(); eye.lineWidth = 3; eye.stroke()
+                continue
+            }
+            let blinking = now < blinkUntil && animationsEnabled && !UIAccessibility.isReduceMotionEnabled
+            shape(CGRect(x: x, y: blinking ? 112 : 106, width: 16, height: blinking ? 2 : 16), ink, radius: 8)
+            if !blinking { shape(CGRect(x: x+3, y: 108, width: 5, height: 5), .white, radius: 3) }
+        }
+        for x: CGFloat in [108, 177] { shape(CGRect(x: x, y: 131, width: 15, height: 6), .systemPink.withAlphaComponent(happy ? 0.65 : 0.25), radius: 4) }
+        let mouth = UIBezierPath(); mouth.move(to: CGPoint(x: 137,y: 132)); mouth.addQuadCurve(to: CGPoint(x: 150,y: 135), controlPoint: CGPoint(x: 143,y: 147)); mouth.addQuadCurve(to: CGPoint(x: 163,y: 132), controlPoint: CGPoint(x: 157,y: 147)); ink.setStroke(); mouth.lineWidth = 2; mouth.stroke()
+        for y: CGFloat in [124, 129] {
+            line([CGPoint(x: 99,y: y), CGPoint(x: 117,y: y+2)])
+            line([CGPoint(x: 183,y: y+2), CGPoint(x: 201,y: y)])
+        }
+        for (x, down) in [(CGFloat(80), now < state.leftUntil), (CGFloat(185), now < state.rightUntil)] {
+            c.saveGState()
+            c.translateBy(x: x+17.5, y: 145)
+            if down && !UIAccessibility.isReduceMotionEnabled {
+                c.rotate(by: (x < 150 ? -1 : 1) * .pi / 9)
+                c.translateBy(x: 0, y: 10)
+            }
+            shape(CGRect(x: -17.5, y: 0, width: 35, height: 40), .white, radius: 18, stroke: true)
+            c.restoreGState()
+        }
+        if happy {
+            ("Purr ♥" as NSString).draw(at: CGPoint(x: 110, y: 25), withAttributes: [.font: UIFont.systemFont(ofSize: 18, weight: .semibold), .foregroundColor: UIColor.systemPink])
+        }
+        for heart in hearts {
+            let age = now - heart.time
+            ("♥" as NSString).draw(at: CGPoint(x: heart.x, y: 70-age*42), withAttributes: [.font: UIFont.systemFont(ofSize: 22), .foregroundColor: UIColor.systemPink.withAlphaComponent(max(0, 1-age/1.4))])
+        }
+        for note in notes {
+            let age = now - note.time
+            c.saveGState()
+            c.translateBy(x: note.x+10, y: 110-age*50)
+            c.rotate(by: age * 2 * .pi)
+            (note.symbol as NSString).draw(at: CGPoint(x: -10, y: -10), withAttributes: [.font: UIFont.systemFont(ofSize: 20), .foregroundColor: note.color.withAlphaComponent(max(0, 1-age))])
+            c.restoreGState()
+        }
+    }
+}
