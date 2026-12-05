@@ -1,47 +1,58 @@
-# WindowMoew for iOS
+# WindowMoew for iPhone
 
-An iOS port of the supplied Electron cat, with a native custom keyboard and a PocketPal-based local AI app.
+The WindowMoew cat on iPhone. It lives in an app and inside its own keyboard: pick a coat, pet it, and then type anywhere while it types along with you. It can also talk back, using a small language model that runs on the phone itself.
 
-## Two install packs
+![WindowMoew](docs/title.png)
 
-These are separate. Install one, or both.
+The Mac version, which floats above every window, is here: [WindowMoew-desktop](https://github.com/happyemilyjin/WindowMoew-desktop).
 
-- **iOS:** `WindowMoew-iOS.zip`. Unzip it, then open `mobile/ios/PocketPal.xcworkspace` in Xcode. The build steps are in “Build on a Mac” below.
-- **Electron:** `WindowMoew-Electron.zip`. On a Mac, double-click `Start WindowMoew.command` or `WindowPet Launcher.app`. On Windows, double-click `Start WindowMoew.bat`. That pack is the desktop app from the original zip, without saved user data.
+<p>
+  <img src="docs/pet-keyboard.png" width="260" alt="Petting the cat on the keyboard">
+  <img src="docs/keyboard.png" width="260" alt="The Moew keyboard">
+  <img src="docs/qwen-keyboard.png" width="260" alt="The cat replying inside the keyboard">
+</p>
 
-## Open the project
+## What it does
 
-- **Full app:** `mobile/ios/PocketPal.xcworkspace`, scheme **PocketPal**. The installed app is named **WindowMoew**. This includes the native MoewKeyboard target.
-- **Lightweight keyboard demo:** `ios/WindowMoew.xcodeproj`, scheme **WindowMoew**. This builds independently of React Native; its keyboard includes the experimental Qwen3 CPU runtime.
-- **Original source:** `desktop-reference/`, extracted unchanged from the supplied ZIP. Bundled desktop applications, node_modules, and user-data were not imported.
+- **A keyboard with a cat in it.** It has an English keyboard with letter, number and symbol layouts, shift, repeat-delete and the globe key. The cat taps the paw on the side of each key you press, and the matching mini key lights up.
+- **Petting.** Tap or stroke the cat. Its eyes go happy, it blushes, hearts float up, and you feel a soft haptic purr. This needs no AI model.
+- **Ten coats.** Black, White, Calico, Ragdoll, American Shorthair, Exotic Shorthair, Tonkinese, Cornish Rex, Siamese and Abyssinian. All are painted onto the same drawing in code, the same way the Mac app does it.
+- **It talks back, offline.**
+  - In the app, **Ask Moew** sends your draft to a local model through llama.rn and gets a short reply in the cat's voice.
+  - Inside the keyboard, an experimental Qwen3-0.6B runtime can reply without leaving the keyboard.
+  - The app downloads the model only when you tap its download button. The keyboard has no network access, does not ask for Full Access, and does not save what you type.
 
-The workspace and the demo share `ios/Shared/` and `ios/Keyboard/`; keep the directory structure intact.
+## Two ways to open it
 
-## Implemented
+| Project | Scheme | What it is |
+| --- | --- | --- |
+| `mobile/ios/PocketPal.xcworkspace` | **PocketPal** | The full app, installed as **WindowMoew**, with the Moew screen, local models and the keyboard |
+| `ios/WindowMoew.xcodeproj` | **WindowMoew** | A lightweight app plus keyboard that builds without React Native. Its keyboard includes the experimental Qwen3 runtime |
 
-- Pet the cat by tapping: happy eyes, blush, hearts, and a Purr label. Native cats also support sideways strokes and soft haptic feedback. Petting works with keyboard Options collapsed and needs no AI model.
-- Native cat geometry adapted from the original CSS, paw feedback, blinking, floating notes, and miniature key highlights.
-- Collapsible keyboard options, with the animated cat and Ask Qwen button always visible; Ask Qwen expands the reply panel automatically.
-- English keyboard with alphabet, numeric and symbol layouts, shift, space, return, repeat-delete, and system keyboard switching.
-- No keyboard network access, Full Access request, or typed-text storage. The containing app may download Qwen when you explicitly tap its download button.
-- A WindowMoew screen in PocketPal, preserving the original CSS character in an offline WebView.
-- Explicit **Ask Moew** requests through PocketPal's loaded local llama.rn context, a short cat persona, constrained JSON reactions, response validation, expression mapping, cancellation, and app-background cancellation.
-- Experimental offline Qwen3-0.6B replies directly inside the keyboard, with CPU inference, bounded context, cancellation, memory admission checks, and explicit insertion. WindowMoew can download the verified 462 MB model in-app into shared storage for the keyboard. Real-device feasibility is not established.
-- Existing PocketPal model import/download/loading UI. No model is bundled in the app.
+Both share `ios/Shared/` and `ios/Keyboard/`, so keep the folder structure intact.
 
 ## Build on a Mac
 
-Xcode with iOS SDK, Node 22.21+, Yarn 1.22.22, and CocoaPods are required for the full app. Both targets now use the llama.rn native framework; install the mobile dependencies first. XcodeGen is needed to regenerate the native demo project.
+**For the full app you need:**
+
+- Xcode with the iOS SDK
+- Node 22.21 or newer
+- Yarn 1.22.22
+- CocoaPods
+
+XcodeGen is only needed if you regenerate the lightweight project from `ios/project.yml`.
 
 ```sh
-cd mobile
+git clone https://github.com/happyemilyjin/WindowMoew-iOS.git
+cd WindowMoew-iOS/mobile
 cp .env.windowmoew.example .env
 cp ios/Config/Env.xcconfig.example ios/Config/Env.xcconfig
 yarn install --frozen-lockfile
 pod install --project-directory=ios
+open ios/PocketPal.xcworkspace
 ```
 
-If dependencies were installed with `--ignore-scripts`, run the llama.rn native artifact downloader and patch-package before `pod install`:
+If you installed dependencies with `--ignore-scripts`, run these before `pod install`:
 
 ```sh
 node node_modules/llama.rn/install/download-native-artifacts.js
@@ -49,11 +60,7 @@ node node_modules/patch-package/index.js
 node scripts/fix-phonemize-hermes.cjs
 ```
 
-The app can download and verify the pinned Qwen3 model itself. `python3 scripts/fetch-keyboard-model.py` remains useful only when you want to bundle the 484 MB model while building.
-
-The checked-in Xcode project already contains the keyboard target. `scripts/integrate_keyboard.rb` can recreate the integration using Ruby's `xcodeproj` gem. It is idempotent; run it after any operation that regenerates the upstream project.
-
-For a standalone Simulator build (without a Metro server):
+**For a Simulator build without Metro:**
 
 ```sh
 xcodebuild -workspace ios/PocketPal.xcworkspace -scheme PocketPal \
@@ -62,22 +69,42 @@ xcodebuild -workspace ios/PocketPal.xcworkspace -scheme PocketPal \
   -derivedDataPath ios/build CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- FORCE_BUNDLING=1 build
 ```
 
-For device installation, select your Apple development team for both app and keyboard targets and use bundle IDs registered to that team. In **Signing & Capabilities**, add **App Groups** to both targets and enable `group.com.windowmoew.models`; it lets the app place a verified model where the keyboard can read it. The full app retains upstream memory capabilities; provisioning and real-device testing are still required.
+**To install on your own iPhone:**
 
-## Use
+1. Choose your Apple development team for both the app target and the keyboard target, and use bundle IDs registered to that team.
+2. In **Signing & Capabilities**, add **App Groups** to both targets and turn on `group.com.windowmoew.models`. This lets the app put the downloaded model where the keyboard can read it.
 
-1. Open WindowMoew. Finish or skip the upstream onboarding, then choose **WindowMoew** from the sidebar if necessary.
-2. In **Models**, import/download a compatible GGUF and load it. Return to WindowMoew, enter a draft, and tap **Ask Moew**. The draft and response on this screen stay in memory and are not added to chat history.
-3. In iPhone Settings, open General → Keyboard → Keyboards → Add New Keyboard → WindowMoew. Hold the globe button in a text field to select Moew.
+The model is not bundled. The app downloads and checks the pinned Qwen3 model itself. Run `python3 scripts/fetch-keyboard-model.py` from the repo root only if you want to build the model into the app.
 
-PocketPal/GGUF AI runs in the foreground main app. The keyboard now runs an experimental Qwen3 model directly; see `docs/OFFLINE_KEYBOARD.md` for requirements and verification status. Password fields and apps that disallow custom keyboards use the system keyboard.
+## Turn on the keyboard
 
-## Scope and remaining work
+1. Open WindowMoew once. Pick a coat and pet the cat.
+2. On the iPhone, go to **Settings → General → Keyboard → Keyboards → Add New Keyboard → WindowMoew**.
+3. In any text field, hold the globe key and choose **Moew**.
 
-This is a development build. It does not implement Chinese/Pinyin composition, predictive text, swipe typing, shared App Group settings/statistics, Live Activities, or cat speech. Those remain separate follow-up stages. Some screens still carry upstream PocketPal branding and optional service features; the fork is not yet a release-ready reskin. Firebase setup is optional, and upstream private service credentials are not included.
+Password fields and apps that don't allow custom keyboards will still use the system keyboard.
 
-See `docs/VALIDATION.md` for actual verification status and `docs/SOURCE_REVIEW.md` for the source migration map.
+## Status
 
-## Attribution
+This is a development build. These are not done yet:
 
-PocketPal is retained at commit `6cf3944a47a196d2a68b1ba05d2534bd0ec20dd5` (package version 1.17.3). Its MIT license remains at `mobile/LICENSE`. The supplied Electron package declares MIT; its original files and author metadata are preserved. Model weights have separate licenses and are not included in distributable source packages.
+- Chinese/Pinyin input
+- predictive text and swipe typing
+- shared settings between the app and keyboard
+
+Some screens still carry PocketPal branding. The keyboard model works in the Simulator, but it has not been fully tested on real devices. For details, see:
+
+- [`docs/VALIDATION.md`](docs/VALIDATION.md): what has been tested
+- [`docs/OFFLINE_KEYBOARD.md`](docs/OFFLINE_KEYBOARD.md): the keyboard model
+- [`docs/SOURCE_REVIEW.md`](docs/SOURCE_REVIEW.md): the source map
+
+## Credits
+
+- **App base:** the full app is a fork of [PocketPal AI](https://github.com/a-ghorbani/pocketpal-ai) at commit `6cf3944a47a196d2a68b1ba05d2534bd0ec20dd5` (version 1.17.3). Its MIT licence is in `mobile/LICENSE`.
+- **On-device AI:** llama.cpp, llama.rn and Qwen. Their licences are in `ios/Models/`. Model weights are not included in this repo.
+- **Cat art:** the drawings were made with an AI image model.
+- **Code:** most of it was written with Claude Code, an AI coding agent. The design and taste decisions are mine.
+
+`desktop-reference/` keeps the original Electron files that the port started from.
+
+Contact: happyemilyjin@gmail.com
